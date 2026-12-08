@@ -1,22 +1,16 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../src/app.js";
-import { pool } from "../src/db/index.js";
 
-// Pas encore de CRUD Cinemas : le cinéma de test est créé directement en SQL
+// resetDb() vide la base avant chaque test : le cinéma est donc recréé à chaque fois
 let cinemaId: number;
 
-beforeAll(async () => {
-  const { rows } = await pool.query<{ id: number }>(
-    "INSERT INTO cinemas (name, city, address) VALUES ($1, $2, $3) RETURNING id",
-    ["Cinéma test rooms", "Lyon", "1 rue du Test"],
-  );
-  cinemaId = rows[0].id;
-});
-
-afterAll(async () => {
-  await pool.query("DELETE FROM rooms WHERE cinema_id = $1", [cinemaId]);
-  await pool.query("DELETE FROM cinemas WHERE id = $1", [cinemaId]);
+beforeEach(async () => {
+  const res = await request(app)
+    .post("/api/v1/cinemas")
+    .send({ name: "Cinéma test rooms", city: "Lyon", address: "1 rue du Test" });
+  expect(res.status).toBe(201);
+  cinemaId = res.body.id;
 });
 
 async function createRoom(name: string) {

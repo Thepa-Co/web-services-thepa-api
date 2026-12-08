@@ -28,6 +28,9 @@ function toHttpError(err: unknown): never {
     if (err.constraint === "users_staff_cinema_check") {
       throw new HttpError(400, "Bad Request", "cinemaId est obligatoire pour un staff et interdit pour les autres rôles");
     }
+    if (err.constraint === "users_cinema_id_fkey") {
+      throw new HttpError(400, "Bad Request", "Ce cinéma n'existe pas");
+    }
   }
   throw err;
 }

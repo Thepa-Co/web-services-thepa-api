@@ -5,6 +5,7 @@ import { healthRouter } from "./health/health.route.js";
 import { moviesRouter } from "./modules/movies/movies.routes.js";
 import { usersRouter } from "./users/users.route.js";
 import { cinemaRoomsRouter, roomsRouter } from "./rooms/rooms.route.js";
+import { screeningsRouter } from "./screenings/screenings.route.js";
 
 export const app = express();
 
@@ -16,6 +17,7 @@ app.use(["/api/v1/users", "/v1/users"], usersRouter);
 app.use("/api/v1/cinemas/:cinemaId/rooms", cinemaRoomsRouter);
 app.use("/api/v1/cinemas", cinemasRouter);
 app.use("/api/v1/rooms", roomsRouter);
+app.use("/api/v1/screenings", screeningsRouter);
 
 app.use(notFound);
 app.use(errorHandler);

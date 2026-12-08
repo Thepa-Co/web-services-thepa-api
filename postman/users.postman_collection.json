@@ -4,26 +4,6 @@
     "description": "CRUD de la ressource Users : cas nominaux puis cas d'échec (400, 404, 409).\n\nLancer la collection entière dans l'ordre (Run collection) : chaque exécution crée ses propres utilisateurs avec des emails uniques et les supprime à la fin. Chaque requête contient un exemple de réponse réelle (onglet Examples).\n\nChanger la variable baseUrl pour viser une autre instance de l'API.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "// Emails uniques par exécution, pour pouvoir relancer la collection sans conflit",
-          "const debutDeDossier = [\"Créer un utilisateur\", \"Créer l'utilisateur A\"].includes(pm.info.requestName);",
-          "if (!pm.collectionVariables.get(\"runId\") || debutDeDossier) {",
-          "  const runId = Date.now();",
-          "  pm.collectionVariables.set(\"runId\", runId);",
-          "  pm.collectionVariables.set(\"email\", `alice.${runId}@test.fr`);",
-          "  pm.collectionVariables.set(\"emailA\", `a.${runId}@test.fr`);",
-          "  pm.collectionVariables.set(\"emailAUpper\", `A.${runId}@TEST.FR`);",
-          "  pm.collectionVariables.set(\"emailB\", `b.${runId}@test.fr`);",
-          "}"
-        ]
-      }
-    }
-  ],
   "variable": [
     {
       "key": "baseUrl",
@@ -605,6 +585,26 @@
               "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 404,\n  \"title\": \"Not Found\",\n  \"detail\": \"Utilisateur 1 introuvable\",\n  \"instance\": \"/api/v1/users/1\"\n}"
             }
           ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Emails uniques par exécution, pour pouvoir relancer la collection sans conflit",
+              "const debutDeDossier = [\"Créer un utilisateur\", \"Créer l'utilisateur A\"].includes(pm.info.requestName);",
+              "if (!pm.collectionVariables.get(\"runId\") || debutDeDossier) {",
+              "  const runId = Date.now();",
+              "  pm.collectionVariables.set(\"runId\", runId);",
+              "  pm.collectionVariables.set(\"email\", `alice.${runId}@test.fr`);",
+              "  pm.collectionVariables.set(\"emailA\", `a.${runId}@test.fr`);",
+              "  pm.collectionVariables.set(\"emailAUpper\", `A.${runId}@TEST.FR`);",
+              "  pm.collectionVariables.set(\"emailB\", `b.${runId}@test.fr`);",
+              "}"
+            ]
+          }
         }
       ]
     },
@@ -2595,6 +2595,26 @@
               ]
             }
           ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Emails uniques par exécution, pour pouvoir relancer la collection sans conflit",
+              "const debutDeDossier = [\"Créer un utilisateur\", \"Créer l'utilisateur A\"].includes(pm.info.requestName);",
+              "if (!pm.collectionVariables.get(\"runId\") || debutDeDossier) {",
+              "  const runId = Date.now();",
+              "  pm.collectionVariables.set(\"runId\", runId);",
+              "  pm.collectionVariables.set(\"email\", `alice.${runId}@test.fr`);",
+              "  pm.collectionVariables.set(\"emailA\", `a.${runId}@test.fr`);",
+              "  pm.collectionVariables.set(\"emailAUpper\", `A.${runId}@TEST.FR`);",
+              "  pm.collectionVariables.set(\"emailB\", `b.${runId}@test.fr`);",
+              "}"
+            ]
+          }
         }
       ]
     }

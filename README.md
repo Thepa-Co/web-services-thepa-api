@@ -33,3 +33,7 @@ La base Neon est partagée : on ne modifie jamais une migration déjà appliqué
 - `src/errors/` + `src/middlewares/error-handler.ts` : erreurs au format RFC 7807 (`application/problem+json`)
 
 Requêtes SQL : toujours paramétrées (`$1`, `$2`…), jamais de valeur insérée dans la chaîne.
+
+## Collection Postman
+
+`postman/users.postman_collection.json` : CRUD Users, cas nominaux puis cas d'échec (400, 404, 409), avec un exemple de réponse réelle par requête. À importer dans Postman (Import), puis lancer avec Run collection. `baseUrl` vaut `http://localhost:3000/api`.

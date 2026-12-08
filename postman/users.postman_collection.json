@@ -1,0 +1,2602 @@
+{
+  "info": {
+    "name": "Thépa API - Users (cas nominaux et cas d'échec)",
+    "description": "CRUD de la ressource Users : cas nominaux puis cas d'échec (400, 404, 409).\n\nLancer la collection entière dans l'ordre (Run collection) : chaque exécution crée ses propres utilisateurs avec des emails uniques et les supprime à la fin. Chaque requête contient un exemple de réponse réelle (onglet Examples).\n\nChanger la variable baseUrl pour viser une autre instance de l'API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Emails uniques par exécution, pour pouvoir relancer la collection sans conflit",
+          "const debutDeDossier = [\"Créer un utilisateur\", \"Créer l'utilisateur A\"].includes(pm.info.requestName);",
+          "if (!pm.collectionVariables.get(\"runId\") || debutDeDossier) {",
+          "  const runId = Date.now();",
+          "  pm.collectionVariables.set(\"runId\", runId);",
+          "  pm.collectionVariables.set(\"email\", `alice.${runId}@test.fr`);",
+          "  pm.collectionVariables.set(\"emailA\", `a.${runId}@test.fr`);",
+          "  pm.collectionVariables.set(\"emailAUpper\", `A.${runId}@TEST.FR`);",
+          "  pm.collectionVariables.set(\"emailB\", `b.${runId}@test.fr`);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "emailA",
+      "value": ""
+    },
+    {
+      "key": "emailAUpper",
+      "value": ""
+    },
+    {
+      "key": "emailB",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "userIdA",
+      "value": ""
+    },
+    {
+      "key": "userIdB",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Cas nominaux",
+      "item": [
+        {
+          "name": "Créer un utilisateur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"En-tête Location vers la ressource\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Location\")).to.eql(\"/api/v1/users/\" + body.id);",
+                  "});",
+                  "pm.test(\"Ressource complète renvoyée\", () => {",
+                  "  pm.expect(body).to.include.keys(\"id\", \"email\", \"firstName\", \"lastName\", \"role\", \"cinemaId\", \"createdAt\");",
+                  "  pm.expect(body.role).to.eql(\"user\");",
+                  "});",
+                  "pm.test(\"Aucun mot de passe ni hash dans la réponse\", () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/password|hash/i);",
+                  "});",
+                  "pm.collectionVariables.set(\"userId\", body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v1/users/1"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"email\": \"alice.1796725683262@test.fr\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"role\": \"user\",\n  \"cinemaId\": null,\n  \"createdAt\": \"2026-12-08T10:28:03.307Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Lister les utilisateurs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contient l'utilisateur créé\", () => {",
+                  "  const ids = pm.response.json().map((u) => u.id);",
+                  "  pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"userId\")));",
+                  "});",
+                  "pm.test(\"Aucun mot de passe ni hash dans la réponse\", () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/password|hash/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": 1,\n    \"email\": \"alice.1796725683262@test.fr\",\n    \"firstName\": \"Alice\",\n    \"lastName\": \"Martin\",\n    \"role\": \"user\",\n    \"cinemaId\": null,\n    \"createdAt\": \"2026-12-08T10:28:03.307Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Récupérer un utilisateur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bon utilisateur\", () => pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get(\"email\")));",
+                  "pm.test(\"Aucun mot de passe ni hash dans la réponse\", () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/password|hash/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"email\": \"alice.1796725683262@test.fr\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"role\": \"user\",\n  \"cinemaId\": null,\n  \"createdAt\": \"2026-12-08T10:28:03.307Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Modifier partiellement (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Seul le prénom change\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.firstName).to.eql(\"Alicia\");",
+                  "  pm.expect(body.lastName).to.eql(\"Martin\");",
+                  "});",
+                  "pm.test(\"Aucun mot de passe ni hash dans la réponse\", () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/password|hash/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Alicia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstName\": \"Alicia\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"email\": \"alice.1796725683262@test.fr\",\n  \"firstName\": \"Alicia\",\n  \"lastName\": \"Martin\",\n  \"role\": \"user\",\n  \"cinemaId\": null,\n  \"createdAt\": \"2026-12-08T10:28:03.307Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remplacer (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ressource remplacée\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.firstName).to.eql(\"Alice\");",
+                  "  pm.expect(body.lastName).to.eql(\"Durand\");",
+                  "  pm.expect(body.role).to.eql(\"admin\");",
+                  "});",
+                  "pm.test(\"Aucun mot de passe ni hash dans la réponse\", () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/password|hash/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Durand\",\n  \"role\": \"admin\",\n  \"cinemaId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Durand\",\n  \"role\": \"admin\",\n  \"cinemaId\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"email\": \"alice.1796725683262@test.fr\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Durand\",\n  \"role\": \"admin\",\n  \"cinemaId\": null,\n  \"createdAt\": \"2026-12-08T10:28:03.307Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Supprimer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Corps vide\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Récupérer après suppression",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql(404);",
+                  "  pm.expect(body).to.have.property(\"title\");",
+                  "  pm.expect(body).to.have.property(\"instance\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userId}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 404,\n  \"title\": \"Not Found\",\n  \"detail\": \"Utilisateur 1 introuvable\",\n  \"instance\": \"/api/v1/users/1\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Cas d'échec",
+      "item": [
+        {
+          "name": "Préparation",
+          "item": [
+            {
+              "name": "Créer l'utilisateur A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set(\"userIdA\", pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{emailA}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "201 Created",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"{{emailA}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Created",
+                  "code": 201,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json; charset=utf-8"
+                    },
+                    {
+                      "key": "Location",
+                      "value": "/api/v1/users/2"
+                    }
+                  ],
+                  "body": "{\n  \"id\": 2,\n  \"email\": \"a.1796725683333@test.fr\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"role\": \"user\",\n  \"cinemaId\": null,\n  \"createdAt\": \"2026-12-08T10:28:03.356Z\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "Créer l'utilisateur B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set(\"userIdB\", pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{emailB}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "201 Created",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"{{emailB}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Created",
+                  "code": 201,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json; charset=utf-8"
+                    },
+                    {
+                      "key": "Location",
+                      "value": "/api/v1/users/3"
+                    }
+                  ],
+                  "body": "{\n  \"id\": 3,\n  \"email\": \"b.1796725683333@test.fr\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"role\": \"user\",\n  \"cinemaId\": null,\n  \"createdAt\": \"2026-12-08T10:28:03.383Z\"\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "400 Bad Request (données invalides)",
+          "item": [
+            {
+              "name": "POST email invalide",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});",
+                      "pm.test(\"Le champ email est signalé\", () => {",
+                      "  pm.expect(pm.response.json().errors.map((e) => e.path)).to.include(\"email\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"pas-un-email\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"pas-un-email\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"Données invalides\",\n  \"errors\": [\n    {\n      \"path\": \"email\",\n      \"message\": \"Invalid email address\"\n    }\n  ],\n  \"instance\": \"/api/v1/users\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "POST champs obligatoires manquants",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});",
+                      "pm.test(\"password, firstName et lastName sont signalés\", () => {",
+                      "  const paths = pm.response.json().errors.map((e) => e.path);",
+                      "  pm.expect(paths).to.include.members([\"password\", \"firstName\", \"lastName\"]);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"manque@test.fr\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"manque@test.fr\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"Données invalides\",\n  \"errors\": [\n    {\n      \"path\": \"password\",\n      \"message\": \"Invalid input: expected string, received undefined\"\n    },\n    {\n      \"path\": \"firstName\",\n      \"message\": \"Invalid input: expected string, received undefined\"\n    },\n    {\n      \"path\": \"lastName\",\n      \"message\": \"Invalid input: expected string, received undefined\"\n    }\n  ],\n  \"instance\": \"/api/v1/users\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "POST mot de passe trop court",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});",
+                      "pm.test(\"Le champ password est signalé\", () => {",
+                      "  pm.expect(pm.response.json().errors.map((e) => e.path)).to.include(\"password\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"court@test.fr\",\n  \"password\": \"abc\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"court@test.fr\",\n  \"password\": \"abc\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"Données invalides\",\n  \"errors\": [\n    {\n      \"path\": \"password\",\n      \"message\": \"Too small: expected string to have >=8 characters\"\n    }\n  ],\n  \"instance\": \"/api/v1/users\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "POST rôle inconnu",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});",
+                      "pm.test(\"Le champ role est signalé\", () => {",
+                      "  pm.expect(pm.response.json().errors.map((e) => e.path)).to.include(\"role\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"role@test.fr\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"role\": \"superadmin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"role@test.fr\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"role\": \"superadmin\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"Données invalides\",\n  \"errors\": [\n    {\n      \"path\": \"role\",\n      \"message\": \"Invalid option: expected one of \\\"user\\\"|\\\"staff\\\"|\\\"admin\\\"\"\n    }\n  ],\n  \"instance\": \"/api/v1/users\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "POST JSON mal formé",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\": \"cassé@test.fr\",",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\"email\": \"cassé@test.fr\",",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"Expected double-quoted property name in JSON at position 26 (line 1 column 27)\",\n  \"instance\": \"/api/v1/users\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "POST staff sans cinéma",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"staff@test.fr\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"role\": \"staff\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"staff@test.fr\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"role\": \"staff\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"cinemaId est obligatoire pour un staff et interdit pour les autres rôles\",\n  \"instance\": \"/api/v1/users\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "GET identifiant invalide",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "abc"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/abc",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "abc"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"Données invalides\",\n  \"errors\": [\n    {\n      \"path\": \"\",\n      \"message\": \"Invalid input: expected number, received NaN\"\n    }\n  ],\n  \"instance\": \"/api/v1/users/abc\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "PUT champ obligatoire manquant (role)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});",
+                      "pm.test(\"Le champ role est signalé\", () => {",
+                      "  pm.expect(pm.response.json().errors.map((e) => e.path)).to.include(\"role\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{emailA}}\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"cinemaId\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userIdA}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userIdA}}"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"{{emailA}}\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\",\n  \"cinemaId\": null\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/{{userIdA}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "{{userIdA}}"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"Données invalides\",\n  \"errors\": [\n    {\n      \"path\": \"role\",\n      \"message\": \"Invalid option: expected one of \\\"user\\\"|\\\"staff\\\"|\\\"admin\\\"\"\n    }\n  ],\n  \"instance\": \"/api/v1/users/2\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "PATCH email invalide",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"pas-un-email\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userIdA}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userIdA}}"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"pas-un-email\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/{{userIdA}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "{{userIdA}}"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"Données invalides\",\n  \"errors\": [\n    {\n      \"path\": \"email\",\n      \"message\": \"Invalid email address\"\n    }\n  ],\n  \"instance\": \"/api/v1/users/2\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "PATCH user vers staff sans cinéma",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(400);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"role\": \"staff\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userIdA}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userIdA}}"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "400 Bad Request",
+                  "originalRequest": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"role\": \"staff\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/{{userIdA}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "{{userIdA}}"
+                      ]
+                    }
+                  },
+                  "status": "Bad Request",
+                  "code": 400,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"detail\": \"cinemaId est obligatoire pour un staff et interdit pour les autres rôles\",\n  \"instance\": \"/api/v1/users/2\"\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "404 Not Found (ressource inexistante)",
+          "item": [
+            {
+              "name": "GET identifiant inexistant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(404);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/999999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "999999999"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "404 Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/999999999",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "999999999"
+                      ]
+                    }
+                  },
+                  "status": "Not Found",
+                  "code": 404,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 404,\n  \"title\": \"Not Found\",\n  \"detail\": \"Utilisateur 999999999 introuvable\",\n  \"instance\": \"/api/v1/users/999999999\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "PUT identifiant inexistant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(404);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"fantome@test.fr\",\n  \"firstName\": \"A\",\n  \"lastName\": \"B\",\n  \"role\": \"user\",\n  \"cinemaId\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/999999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "999999999"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "404 Not Found",
+                  "originalRequest": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"fantome@test.fr\",\n  \"firstName\": \"A\",\n  \"lastName\": \"B\",\n  \"role\": \"user\",\n  \"cinemaId\": null\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/999999999",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "999999999"
+                      ]
+                    }
+                  },
+                  "status": "Not Found",
+                  "code": 404,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 404,\n  \"title\": \"Not Found\",\n  \"detail\": \"Utilisateur 999999999 introuvable\",\n  \"instance\": \"/api/v1/users/999999999\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "PATCH identifiant inexistant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(404);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstName\": \"Fantome\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/999999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "999999999"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "404 Not Found",
+                  "originalRequest": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"firstName\": \"Fantome\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/999999999",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "999999999"
+                      ]
+                    }
+                  },
+                  "status": "Not Found",
+                  "code": 404,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 404,\n  \"title\": \"Not Found\",\n  \"detail\": \"Utilisateur 999999999 introuvable\",\n  \"instance\": \"/api/v1/users/999999999\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "DELETE identifiant inexistant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(404);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/999999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "999999999"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "404 Not Found",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/999999999",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "999999999"
+                      ]
+                    }
+                  },
+                  "status": "Not Found",
+                  "code": 404,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 404,\n  \"title\": \"Not Found\",\n  \"detail\": \"Utilisateur 999999999 introuvable\",\n  \"instance\": \"/api/v1/users/999999999\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "Route inconnue",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(404);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/utilisateurs",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "utilisateurs"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "404 Not Found",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/utilisateurs",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "utilisateurs"
+                      ]
+                    }
+                  },
+                  "status": "Not Found",
+                  "code": 404,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 404,\n  \"title\": \"Not Found\",\n  \"detail\": \"Aucune route pour GET /api/v1/utilisateurs\",\n  \"instance\": \"/api/v1/utilisateurs\"\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "409 Conflict (email déjà utilisé)",
+          "item": [
+            {
+              "name": "POST email déjà utilisé",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(409);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{emailA}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "409 Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"{{emailA}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Conflict",
+                  "code": 409,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 409,\n  \"title\": \"Conflict\",\n  \"detail\": \"Cet email est déjà utilisé\",\n  \"instance\": \"/api/v1/users\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "POST même email, autre casse",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(409);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{emailAUpper}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "409 Conflict",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"{{emailAUpper}}\",\n  \"password\": \"motdepasse\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Martin\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users"
+                      ]
+                    }
+                  },
+                  "status": "Conflict",
+                  "code": 409,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 409,\n  \"title\": \"Conflict\",\n  \"detail\": \"Cet email est déjà utilisé\",\n  \"instance\": \"/api/v1/users\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "PUT avec l'email d'un autre utilisateur",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(409);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{emailA}}\",\n  \"firstName\": \"Bob\",\n  \"lastName\": \"Petit\",\n  \"role\": \"user\",\n  \"cinemaId\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userIdB}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userIdB}}"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "409 Conflict",
+                  "originalRequest": {
+                    "method": "PUT",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"{{emailA}}\",\n  \"firstName\": \"Bob\",\n  \"lastName\": \"Petit\",\n  \"role\": \"user\",\n  \"cinemaId\": null\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/{{userIdB}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "{{userIdB}}"
+                      ]
+                    }
+                  },
+                  "status": "Conflict",
+                  "code": 409,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 409,\n  \"title\": \"Conflict\",\n  \"detail\": \"Cet email est déjà utilisé\",\n  \"instance\": \"/api/v1/users/3\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "PATCH avec l'email d'un autre utilisateur",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Format RFC 7807 (application/problem+json)\", () => {",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.status).to.eql(409);",
+                      "  pm.expect(body).to.have.property(\"title\");",
+                      "  pm.expect(body).to.have.property(\"instance\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{emailA}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userIdB}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userIdB}}"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "409 Conflict",
+                  "originalRequest": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"{{emailA}}\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/{{userIdB}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "{{userIdB}}"
+                      ]
+                    }
+                  },
+                  "status": "Conflict",
+                  "code": 409,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json; charset=utf-8"
+                    }
+                  ],
+                  "body": "{\n  \"type\": \"about:blank\",\n  \"status\": 409,\n  \"title\": \"Conflict\",\n  \"detail\": \"Cet email est déjà utilisé\",\n  \"instance\": \"/api/v1/users/3\"\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Nettoyage",
+          "item": [
+            {
+              "name": "Supprimer l'utilisateur A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userIdA}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userIdA}}"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "204 No Content",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/{{userIdA}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "{{userIdA}}"
+                      ]
+                    }
+                  },
+                  "status": "No Content",
+                  "code": 204,
+                  "_postman_previewlanguage": "json",
+                  "header": [],
+                  "body": ""
+                }
+              ]
+            },
+            {
+              "name": "Supprimer l'utilisateur B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/users/{{userIdB}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "users",
+                    "{{userIdB}}"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "204 No Content",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [],
+                    "url": {
+                      "raw": "{{baseUrl}}/v1/users/{{userIdB}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "v1",
+                        "users",
+                        "{{userIdB}}"
+                      ]
+                    }
+                  },
+                  "status": "No Content",
+                  "code": 204,
+                  "_postman_previewlanguage": "json",
+                  "header": [],
+                  "body": ""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

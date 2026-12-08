@@ -7,6 +7,7 @@ import { usersRouter } from "./users/users.route.js";
 import { cinemaRoomsRouter, roomsRouter } from "./rooms/rooms.route.js";
 import { screeningsRouter } from "./screenings/screenings.route.js";
 import { bookingsRouter, screeningBookingsRouter, userBookingsRouter } from "./bookings/bookings.route.js";
+import { checkInsRouter } from "./check-ins/check-ins.route.js";
 
 export const app = express();
 
@@ -21,8 +22,8 @@ app.use("/api/v1/cinemas", cinemasRouter);
 app.use("/api/v1/rooms", roomsRouter);
 app.use("/api/v1/screenings/:screeningId/bookings", screeningBookingsRouter);
 app.use("/api/v1/screenings", screeningsRouter);
-app.use("/api/v1/bookings", bookingsRouter);                              
-
+app.use("/api/v1/bookings", bookingsRouter);
+app.use("/api/v1/check-ins", checkInsRouter);
 
 app.use(notFound);
 app.use(errorHandler);

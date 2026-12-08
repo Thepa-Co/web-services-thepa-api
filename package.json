@@ -1,0 +1,20 @@
+{
+  "name": "web-services-thepa-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "API REST de Thépa : réservation de places de cinéma",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "start": "node --env-file=.env src/server.js",
+    "db:migrate": "node --env-file=.env src/db/migrate.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.13.1"
+  }
+}

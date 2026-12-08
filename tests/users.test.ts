@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { app } from "../src/app.js";
+import { userSchema } from "../src/users/users.schema.js";
 
 const alice = {
   email: "alice@test.fr",
@@ -84,10 +85,28 @@ describe("CRUD /api/v1/users", () => {
     expect(res.status).toBe(400);
   });
 
-  it("refuse un identifiant invalide avec 400", async () => {
+  it("refuse un identifiant invalide avec 400 sur le champ id", async () => {
     const res = await request(app).get("/api/v1/users/abc");
 
     expect(res.status).toBe(400);
+    expect(res.body.errors.map((e: { path: string }) => e.path)).toEqual(["id"]);
+  });
+
+  it("refuse un champ inconnu avec 400 en le nommant", async () => {
+    const res = await request(app)
+      .post("/api/v1/users")
+      .send({ ...alice, isAdmin: true });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([{ path: "isAdmin", message: "Champ inconnu" }]);
+  });
+
+  it("renvoie des utilisateurs conformes au schéma de réponse", async () => {
+    const { id } = await createUser();
+
+    const res = await request(app).get(`/api/v1/users/${id}`);
+
+    expect(userSchema.safeParse(res.body).success).toBe(true);
   });
 
   it("répond 404 pour un utilisateur inexistant, en lecture, modification et suppression", async () => {

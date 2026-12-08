@@ -25,10 +25,12 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
       status: 400,
       title: "Bad Request",
       detail: "Données invalides",
-      errors: err.issues.map((issue) => ({
-        path: issue.path.map(String).join("."),
-        message: issue.message,
-      })),
+      // Un champ inconnu (objet strict) est signalé par Zod sans chemin : on nomme chaque champ refusé
+      errors: err.issues.flatMap((issue) =>
+        issue.code === "unrecognized_keys"
+          ? issue.keys.map((key) => ({ path: [...issue.path, key].map(String).join("."), message: "Champ inconnu" }))
+          : [{ path: issue.path.map(String).join("."), message: issue.message }],
+      ),
     };
   } else if (err?.expose && typeof err.status === "number") {
     // Erreurs client levées par Express lui-même (ex. JSON mal formé)

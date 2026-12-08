@@ -1,0 +1,28 @@
+import { Router } from "express";
+import { validateBody } from "../../middlewares/validate.js";
+import { createUserSchema, updateUserSchema, userIdSchema } from "./users.schemas.js";
+import { createUser, deleteUser, getUser, listUsers, updateUser } from "./users.service.js";
+
+export const usersRouter = Router();
+
+usersRouter.get("/", async (_req, res) => {
+  res.json(await listUsers());
+});
+
+usersRouter.get("/:id", async (req, res) => {
+  res.json(await getUser(userIdSchema.parse(req.params.id)));
+});
+
+usersRouter.post("/", validateBody(createUserSchema), async (req, res) => {
+  const user = await createUser(req.body);
+  res.status(201).location(`/v1/users/${user.id}`).json(user);
+});
+
+usersRouter.patch("/:id", validateBody(updateUserSchema), async (req, res) => {
+  res.json(await updateUser(userIdSchema.parse(req.params.id), req.body));
+});
+
+usersRouter.delete("/:id", async (req, res) => {
+  await deleteUser(userIdSchema.parse(req.params.id));
+  res.status(204).end();
+});

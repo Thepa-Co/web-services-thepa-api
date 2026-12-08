@@ -4,4 +4,5 @@ dist
 .vscode
 .idea
 .DS_Store
-coverage.vitest
+coverage
+.vitest

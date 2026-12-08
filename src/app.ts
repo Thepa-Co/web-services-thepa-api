@@ -1,6 +1,7 @@
 import express from "express";
 import { errorHandler, notFound } from "./middlewares/error-handler.js";
 import { healthRouter } from "./health/health.route.js";
+import { moviesRouter } from "./modules/movies/movies.routes.js";
 import { usersRouter } from "./users/users.route.js";
 
 export const app = express();
@@ -8,7 +9,9 @@ export const app = express();
 app.use(express.json());
 
 app.use("/health", healthRouter);
+app.use(["/api/v1/movies", "/v1/movies"], moviesRouter);
 app.use("/api/v1/users", usersRouter);
+app.use(["/api/v1/users", "/v1/users"], usersRouter);
 
 app.use(notFound);
 app.use(errorHandler);

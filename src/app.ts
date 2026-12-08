@@ -11,7 +11,7 @@ app.use(express.json());
 app.use("/health", healthRouter);
 app.use(["/api/v1/movies", "/v1/movies"], moviesRouter);
 app.use("/api/v1/users", usersRouter);
-app.use("/v1/users", usersRouter);
+app.use(["/api/v1/users", "/v1/users"], usersRouter);
 
 app.use(notFound);
 app.use(errorHandler);

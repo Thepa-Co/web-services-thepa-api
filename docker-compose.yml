@@ -6,3 +6,13 @@ services:
       PORT: 3000
     ports:
       - "${HOST_PORT:-3000}:3000"
+  db-test:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: thepa
+      POSTGRES_PASSWORD: thepa
+      POSTGRES_DB: thepa_test
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data

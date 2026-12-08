@@ -34,6 +34,10 @@ La base Neon est partagée : on ne modifie jamais une migration déjà appliqué
 
 Requêtes SQL : toujours paramétrées (`$1`, `$2`…), jamais de valeur insérée dans la chaîne.
 
+## Utilisateurs
+
+Les routes utilisateurs sont disponibles sous `/api/v1/users` et `/v1/users`.
+
 ## Films
 
 `GET /api/v1/movies`, `GET /api/v1/movies/:id`, `POST /api/v1/movies`,

@@ -6,6 +6,7 @@ import { moviesRouter } from "./modules/movies/movies.routes.js";
 import { usersRouter } from "./users/users.route.js";
 import { cinemaRoomsRouter, roomsRouter } from "./rooms/rooms.route.js";
 import { screeningsRouter } from "./screenings/screenings.route.js";
+import { bookingsRouter, screeningBookingsRouter, userBookingsRouter } from "./bookings/bookings.route.js";
 
 export const app = express();
 
@@ -13,11 +14,15 @@ app.use(express.json());
 
 app.use("/health", healthRouter);
 app.use(["/api/v1/movies", "/v1/movies"], moviesRouter);
+app.use("/api/v1/users/:userId/bookings", userBookingsRouter);       
 app.use(["/api/v1/users", "/v1/users"], usersRouter);
 app.use("/api/v1/cinemas/:cinemaId/rooms", cinemaRoomsRouter);
 app.use("/api/v1/cinemas", cinemasRouter);
 app.use("/api/v1/rooms", roomsRouter);
+app.use("/api/v1/screenings/:screeningId/bookings", screeningBookingsRouter);
 app.use("/api/v1/screenings", screeningsRouter);
+app.use("/api/v1/bookings", bookingsRouter);                              
+
 
 app.use(notFound);
 app.use(errorHandler);

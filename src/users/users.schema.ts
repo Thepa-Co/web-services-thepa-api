@@ -17,6 +17,12 @@ export const createUserSchema = z.object({
 
 export const updateUserSchema = z.object(userFields).partial();
 
+// PUT remplace toute la ressource ; le mot de passe n'en fait pas partie, il reste facultatif
+export const replaceUserSchema = z.object({
+  ...userFields,
+  password: userFields.password.optional(),
+});
+
 export const userIdSchema = z.coerce.number().int().positive();
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;

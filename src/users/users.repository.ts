@@ -1,4 +1,4 @@
-import { pool, type Queryable } from "../../db/index.js";
+import { pool, type Queryable } from "../db/index.js";
 
 export type User = {
   id: number;

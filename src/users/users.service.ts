@@ -1,7 +1,7 @@
 import { randomBytes, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import pg from "pg";
-import { HttpError } from "../../errors/http-error.js";
+import { HttpError } from "../errors/http-error.js";
 import {
   deleteUserById,
   findAllUsers,
@@ -10,7 +10,7 @@ import {
   updateUserById,
   type User,
 } from "./users.repository.js";
-import type { CreateUserInput, UpdateUserInput } from "./users.schemas.js";
+import type { CreateUserInput, UpdateUserInput } from "./users.schema.js";
 
 const scryptAsync = promisify(scrypt) as (password: string, salt: string, keylen: number) => Promise<Buffer>;
 
@@ -27,6 +27,9 @@ function toHttpError(err: unknown): never {
     }
     if (err.constraint === "users_staff_cinema_check") {
       throw new HttpError(400, "Bad Request", "cinemaId est obligatoire pour un staff et interdit pour les autres rôles");
+    }
+    if (err.constraint === "users_cinema_id_fkey") {
+      throw new HttpError(400, "Bad Request", "Ce cinéma n'existe pas");
     }
   }
   throw err;

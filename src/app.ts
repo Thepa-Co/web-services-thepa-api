@@ -1,5 +1,6 @@
 import express from "express";
 import { errorHandler, notFound } from "./middlewares/error-handler.js";
+import { cinemasRouter } from "./cinemas/cinemas.route.js";
 import { healthRouter } from "./health/health.route.js";
 import { moviesRouter } from "./modules/movies/movies.routes.js";
 import { usersRouter } from "./users/users.route.js";
@@ -13,6 +14,7 @@ app.use("/health", healthRouter);
 app.use(["/api/v1/movies", "/v1/movies"], moviesRouter);
 app.use(["/api/v1/users", "/v1/users"], usersRouter);
 app.use("/api/v1/cinemas/:cinemaId/rooms", cinemaRoomsRouter);
+app.use("/api/v1/cinemas", cinemasRouter);
 app.use("/api/v1/rooms", roomsRouter);
 
 app.use(notFound);

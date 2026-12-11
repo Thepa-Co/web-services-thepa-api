@@ -19,7 +19,7 @@ export type UserWrite = {
   cinemaId: number | null;
 };
 
-// password_hash n'est jamais relu : il ne peut pas fuiter dans une réponse
+// Les requêtes utilisateurs ordinaires n'exposent jamais le mot de passe.
 const USER_COLUMNS = "id, email, first_name, last_name, role, cinema_id, created_at";
 
 const WRITE_COLUMNS: Record<keyof UserWrite, string> = {
@@ -61,6 +61,14 @@ export async function findAllUsers(db: Queryable = pool): Promise<User[]> {
 export async function findUserById(id: number, db: Queryable = pool): Promise<User | null> {
   const { rows } = await db.query<UserRow>(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [id]);
   return rows[0] ? toUser(rows[0]) : null;
+}
+
+export async function findCredentialsByEmail(email: string): Promise<{ id: number; passwordHash: string } | null> {
+  const { rows } = await pool.query<{ id: number; password_hash: string }>(
+    "SELECT id, password_hash FROM users WHERE lower(email) = lower($1)",
+    [email],
+  );
+  return rows[0] ? { id: rows[0].id, passwordHash: rows[0].password_hash } : null;
 }
 
 export async function insertUser(user: UserWrite, db: Queryable = pool): Promise<User> {

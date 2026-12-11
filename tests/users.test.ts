@@ -77,6 +77,16 @@ describe("CRUD /api/v1/users", () => {
     expect(res.body.errors.map((e: { path: string }) => e.path)).toEqual(["email"]);
   });
 
+  it("nettoie les entrées : email en minuscules sans espaces, noms sans espaces autour", async () => {
+    const res = await request(app)
+      .post("/api/v1/users")
+      .send({ ...alice, email: "  Alice@Test.FR ", firstName: " Alice ", lastName: " Martin  " });
+    expect(res.status).toBe(201);
+
+    const saved = await request(app).get(`/api/v1/users/${res.body.id}`);
+    expect(saved.body).toMatchObject({ email: "alice@test.fr", firstName: "Alice", lastName: "Martin" });
+  });
+
   it("refuse un PUT incomplet avec 400", async () => {
     const { id } = await createUser();
 

@@ -17,10 +17,13 @@ export const ProblemSchema = registry.register(
   }),
 );
 
-// Raccourci pour décrire une réponse d'erreur dans une route
-export function problemResponse(description: string) {
+type ProblemExample = { summary: string; value: z.infer<typeof ProblemSchema> };
+
+// Raccourci pour décrire une réponse d'erreur dans une route.
+// Chaque exemple nommé apparaît dans la liste déroulante de Swagger UI.
+export function problemResponse(description: string, examples?: Record<string, ProblemExample>) {
   return {
     description,
-    content: { "application/problem+json": { schema: ProblemSchema } },
+    content: { "application/problem+json": { schema: ProblemSchema, examples } },
   };
 }

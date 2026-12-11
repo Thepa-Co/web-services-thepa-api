@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../src/app.js";
+import { pool } from "../src/db/index.js";
 
 // resetDb() vide la base avant chaque test : le cinéma est donc recréé à chaque fois
 let cinemaId: number;
@@ -99,5 +100,23 @@ describe("/api/v1/rooms/:id", () => {
     const { body: room } = await createRoom("Salle à supprimer");
     expect((await request(app).delete(`/api/v1/rooms/${room.id}`)).status).toBe(204);
     expect((await request(app).get(`/api/v1/rooms/${room.id}`)).status).toBe(404);
+  });
+
+  it("DELETE refuse une salle qui a des séances : 409, la salle reste en place", async () => {
+    const { body: room } = await createRoom("Salle programmée");
+    await pool.query(
+      `INSERT INTO movies (id, title, duration, genre, release_date, synopsis)
+       VALUES ('movie-rooms', 'Film', 120, 'drame', '2026-01-01', 'Synopsis')`,
+    );
+    await pool.query(
+      `INSERT INTO screenings (movie_id, room_id, starts_at, ends_at)
+       VALUES ('movie-rooms', $1, '2026-12-10T20:00:00Z', '2026-12-10T22:15:00Z')`,
+      [room.id],
+    );
+
+    const res = await request(app).delete(`/api/v1/rooms/${room.id}`);
+    expect(res.status).toBe(409);
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+    expect((await request(app).get(`/api/v1/rooms/${room.id}`)).status).toBe(200);
   });
 });

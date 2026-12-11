@@ -1,5 +1,5 @@
 import { pool, type Queryable } from "../db/index.js";
-import type { CheckInQuery, CreateCheckInInput } from "./check-ins.schema.js";
+import type { CheckInQuery } from "./check-ins.schema.js";
 
 export type CheckIn = {
   id: number;
@@ -37,22 +37,25 @@ export async function findCheckInById(id: number, db: Queryable = pool): Promise
   return rows[0] ? toCheckIn(rows[0]) : null;
 }
 
-// Verrouille la réservation jusqu'à la fin de la transaction : deux scans simultanés passent l'un après l'autre
-export async function lockBookingStatus(bookingId: number, db: Queryable): Promise<string | null> {
-  const { rows } = await db.query<{ status: string }>("SELECT status FROM bookings WHERE id = $1 FOR UPDATE", [
-    bookingId,
+export type ScannedBooking = { id: number; status: string };
+
+// Retrouve la réservation à partir du code du billet et la verrouille jusqu'à la fin de la transaction :
+// deux scans simultanés du même billet passent l'un après l'autre
+export async function lockBookingByTicketCode(ticketCode: string, db: Queryable): Promise<ScannedBooking | null> {
+  const { rows } = await db.query<ScannedBooking>("SELECT id, status FROM bookings WHERE ticket_code = $1 FOR UPDATE", [
+    ticketCode,
   ]);
-  return rows[0]?.status ?? null;
+  return rows[0] ?? null;
 }
 
 export async function setBookingStatus(bookingId: number, status: string, db: Queryable): Promise<void> {
   await db.query("UPDATE bookings SET status = $2 WHERE id = $1", [bookingId, status]);
 }
 
-export async function insertCheckIn(input: CreateCheckInInput, db: Queryable = pool): Promise<CheckIn> {
+export async function insertCheckIn(bookingId: number, staffId: number, db: Queryable = pool): Promise<CheckIn> {
   const { rows } = await db.query<CheckInRow>(
     `INSERT INTO check_ins (booking_id, staff_id) VALUES ($1, $2) RETURNING ${CHECK_IN_COLUMNS}`,
-    [input.bookingId, input.staffId],
+    [bookingId, staffId],
   );
   return toCheckIn(rows[0]);
 }

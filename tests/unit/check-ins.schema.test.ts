@@ -2,17 +2,23 @@ import { describe, expect, it } from "vitest";
 import { checkInIdSchema, checkInQuerySchema, createCheckInSchema } from "../../src/check-ins/check-ins.schema.js";
 
 describe("createCheckInSchema", () => {
-  it("accepte { bookingId, staffId }", () => {
-    expect(createCheckInSchema.parse({ bookingId: 7, staffId: 3 })).toEqual({ bookingId: 7, staffId: 3 });
+  it("accepte { ticketCode, staffId } et retire les espaces du code", () => {
+    expect(createCheckInSchema.parse({ ticketCode: " abc-123 ", staffId: 3 })).toEqual({
+      ticketCode: "abc-123",
+      staffId: 3,
+    });
   });
 
   it.each([
-    ["bookingId manquant", { staffId: 3 }],
-    ["staffId manquant", { bookingId: 7 }],
-    ["id en chaîne", { bookingId: "7", staffId: 3 }],
-    ["id négatif", { bookingId: -1, staffId: 3 }],
-    ["id décimal", { bookingId: 1.5, staffId: 3 }],
-    ["champ inconnu", { bookingId: 7, staffId: 3, scannedAt: "2026-12-10T20:00:00Z" }],
+    ["ticketCode manquant", { staffId: 3 }],
+    ["ticketCode vide", { ticketCode: "   ", staffId: 3 }],
+    ["ticketCode non textuel", { ticketCode: 42, staffId: 3 }],
+    ["ancien corps bookingId", { bookingId: 7, staffId: 3 }],
+    ["staffId manquant", { ticketCode: "abc" }],
+    ["staffId en chaîne", { ticketCode: "abc", staffId: "3" }],
+    ["staffId négatif", { ticketCode: "abc", staffId: -1 }],
+    ["staffId décimal", { ticketCode: "abc", staffId: 1.5 }],
+    ["champ inconnu", { ticketCode: "abc", staffId: 3, scannedAt: "2026-12-10T20:00:00Z" }],
   ])("refuse %s", (_cas, body) => {
     expect(createCheckInSchema.safeParse(body).success).toBe(false);
   });

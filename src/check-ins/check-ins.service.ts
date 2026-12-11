@@ -6,7 +6,7 @@ import {
   findCheckInById,
   findCheckIns,
   insertCheckIn,
-  lockBookingStatus,
+  lockBookingByTicketCode,
   setBookingStatus,
   type CheckIn,
 } from "./check-ins.repository.js";
@@ -23,13 +23,13 @@ function checkInNotFound(id: number): HttpError {
   return new HttpError(404, "Not Found", `Check-in ${id} introuvable`);
 }
 
-function toHttpError(err: unknown, input: CreateCheckInInput): never {
+function toHttpError(err: unknown, bookingId: number, staffId: number): never {
   // UNIQUE (booking_id) : le billet a déjà été scanné
   if (isDatabaseError(err, UNIQUE_VIOLATION)) {
-    throw new HttpError(409, "Conflict", `Le billet de la réservation ${input.bookingId} a déjà été scanné`);
+    throw new HttpError(409, "Conflict", `Le billet de la réservation ${bookingId} a déjà été scanné`);
   }
   if (isDatabaseError(err, FOREIGN_KEY_VIOLATION) && err.constraint === "check_ins_staff_id_fkey") {
-    throw new HttpError(404, "Not Found", `Utilisateur ${input.staffId} introuvable`);
+    throw new HttpError(404, "Not Found", `Utilisateur ${staffId} introuvable`);
   }
   throw err;
 }
@@ -44,28 +44,32 @@ export async function getCheckIn(id: number): Promise<CheckIn> {
   return checkIn;
 }
 
-// Scan d'un billet : check-in créé et réservation passée confirmed → used dans la même transaction
+// Scan d'un billet (QR → ticketCode) : check-in créé et réservation passée confirmed → used dans la même transaction.
+// Une réservation pending, cancelled ou expired est refusée avec 422 et rien n'est écrit.
 export function createCheckIn(input: CreateCheckInInput): Promise<CheckIn> {
   return withTransaction(async (client) => {
-    const status = await lockBookingStatus(input.bookingId, client);
-    if (status === null) throw new HttpError(404, "Not Found", `Réservation ${input.bookingId} introuvable`);
-
-    // Insertion avant le contrôle du statut : un double scan répond 409 et non 422
-    let checkIn: CheckIn;
-    try {
-      checkIn = await insertCheckIn(input, client);
-    } catch (err) {
-      toHttpError(err, input);
+    const booking = await lockBookingByTicketCode(input.ticketCode, client);
+    if (booking === null) {
+      throw new HttpError(404, "Not Found", `Aucune réservation pour le billet ${input.ticketCode}`);
     }
 
-    if (status !== "confirmed") {
+    // Insertion avant le contrôle du statut : un double scan répond 409 et non 422.
+    // Si le statut est refusé, l'erreur annule la transaction, donc l'insertion aussi.
+    let checkIn: CheckIn;
+    try {
+      checkIn = await insertCheckIn(booking.id, input.staffId, client);
+    } catch (err) {
+      toHttpError(err, booking.id, input.staffId);
+    }
+
+    if (booking.status !== "confirmed") {
       throw new HttpError(
         422,
         "Unprocessable Content",
-        `La réservation ${input.bookingId} n'est pas confirmée (statut : ${status})`,
+        `La réservation ${booking.id} n'est pas confirmée (statut : ${booking.status})`,
       );
     }
-    await setBookingStatus(input.bookingId, "used", client);
+    await setBookingStatus(booking.id, "used", client);
     return checkIn;
   });
 }

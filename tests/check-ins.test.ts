@@ -50,8 +50,17 @@ async function bookingStatus(id: number): Promise<string> {
   return rows[0].status;
 }
 
-function scan(bookingId: number, body: Record<string, unknown> = {}) {
-  return request(app).post("/api/v1/check-ins").send({ bookingId, staffId, ...body });
+async function ticketCodeOf(bookingId: number): Promise<string> {
+  const { rows } = await pool.query<{ ticket_code: string }>("SELECT ticket_code FROM bookings WHERE id = $1", [
+    bookingId,
+  ]);
+  return rows[0].ticket_code;
+}
+
+// Simule le scan du QR : on envoie le code du billet de la réservation, pas son id
+async function scan(bookingId: number, body: Record<string, unknown> = {}) {
+  const ticketCode = await ticketCodeOf(bookingId);
+  return request(app).post("/api/v1/check-ins").send({ ticketCode, staffId, ...body });
 }
 
 describe("POST /api/v1/check-ins", () => {
@@ -81,10 +90,17 @@ describe("POST /api/v1/check-ins", () => {
     expect((await request(app).get(`/api/v1/check-ins?bookingId=${bookingId}`)).body).toHaveLength(0);
   });
 
-  it("répond 404 si la réservation n'existe pas", async () => {
-    const res = await scan(999999999);
+  it("répond 404 si aucun billet ne correspond au code scanné", async () => {
+    const res = await request(app).post("/api/v1/check-ins").send({ ticketCode: "code-inconnu", staffId });
     expect(res.status).toBe(404);
-    expect(res.body.detail).toContain("Réservation");
+    expect(res.body.detail).toContain("code-inconnu");
+  });
+
+  it("refuse l'ancien corps { bookingId } : 400", async () => {
+    const bookingId = await createBooking("confirmed");
+    const res = await request(app).post("/api/v1/check-ins").send({ bookingId, staffId });
+    expect(res.status).toBe(400);
+    expect(await bookingStatus(bookingId)).toBe("confirmed");
   });
 
   it("répond 404 si le membre du staff n'existe pas", async () => {
@@ -96,7 +112,8 @@ describe("POST /api/v1/check-ins", () => {
   });
 
   it("refuse un corps invalide ou un champ inconnu : 400", async () => {
-    expect((await request(app).post("/api/v1/check-ins").send({ bookingId: "abc" })).status).toBe(400);
+    expect((await request(app).post("/api/v1/check-ins").send({ ticketCode: 42, staffId })).status).toBe(400);
+    expect((await request(app).post("/api/v1/check-ins").send({ ticketCode: "  ", staffId })).status).toBe(400);
     const bookingId = await createBooking("confirmed");
     expect((await scan(bookingId, { scannedAt: "2026-01-01T00:00:00Z" })).status).toBe(400);
   });

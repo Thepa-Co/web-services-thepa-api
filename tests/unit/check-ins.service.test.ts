@@ -12,7 +12,7 @@ vi.mock("../../src/db/transaction.js", () => ({
 vi.mock("../../src/check-ins/check-ins.repository.js", () => ({
   findCheckIns: vi.fn(),
   findCheckInById: vi.fn(),
-  lockBookingStatus: vi.fn(),
+  lockBookingByTicketCode: vi.fn(),
   insertCheckIn: vi.fn(),
   setBookingStatus: vi.fn(),
   deleteCheckInById: vi.fn(),
@@ -23,7 +23,8 @@ const { createCheckIn, deleteCheckIn, getCheckIn, listCheckIns } = await import(
   "../../src/check-ins/check-ins.service.js"
 );
 
-const input = { bookingId: 7, staffId: 3 };
+const input = { ticketCode: "billet-abc", staffId: 3 };
+const booking = (status: string) => ({ id: 7, status });
 const checkIn = { id: 1, bookingId: 7, staffId: 3, scannedAt: new Date("2026-12-10T19:45:00Z") };
 
 function dbError(code: string, constraint?: string): pg.DatabaseError {
@@ -48,28 +49,28 @@ beforeEach(() => {
 
 describe("createCheckIn", () => {
   it("crée le check-in et passe la réservation confirmed → used dans la transaction", async () => {
-    vi.mocked(repo.lockBookingStatus).mockResolvedValue("confirmed");
+    vi.mocked(repo.lockBookingByTicketCode).mockResolvedValue(booking("confirmed"));
     vi.mocked(repo.insertCheckIn).mockResolvedValue(checkIn);
 
     await expect(createCheckIn(input)).resolves.toEqual(checkIn);
 
-    expect(repo.lockBookingStatus).toHaveBeenCalledWith(7, client);
-    expect(repo.insertCheckIn).toHaveBeenCalledWith(input, client);
+    expect(repo.lockBookingByTicketCode).toHaveBeenCalledWith("billet-abc", client);
+    expect(repo.insertCheckIn).toHaveBeenCalledWith(7, 3, client);
     expect(repo.setBookingStatus).toHaveBeenCalledWith(7, "used", client);
   });
 
-  it("404 si la réservation n'existe pas, sans rien insérer", async () => {
-    vi.mocked(repo.lockBookingStatus).mockResolvedValue(null);
+  it("404 si aucun billet ne correspond au code, sans rien insérer", async () => {
+    vi.mocked(repo.lockBookingByTicketCode).mockResolvedValue(null);
 
     const err = await httpErrorOf(createCheckIn(input));
 
     expect(err.status).toBe(404);
-    expect(err.detail).toContain("Réservation 7");
+    expect(err.detail).toContain("billet-abc");
     expect(repo.insertCheckIn).not.toHaveBeenCalled();
   });
 
   it("409 si le billet a déjà été scanné (violation UNIQUE 23505)", async () => {
-    vi.mocked(repo.lockBookingStatus).mockResolvedValue("used");
+    vi.mocked(repo.lockBookingByTicketCode).mockResolvedValue(booking("used"));
     vi.mocked(repo.insertCheckIn).mockRejectedValue(dbError("23505", "check_ins_booking_id_key"));
 
     const err = await httpErrorOf(createCheckIn(input));
@@ -81,7 +82,7 @@ describe("createCheckIn", () => {
   it.each(["pending", "cancelled", "expired", "used"])(
     "422 si la réservation est %s, sans changer son statut",
     async (status) => {
-      vi.mocked(repo.lockBookingStatus).mockResolvedValue(status);
+      vi.mocked(repo.lockBookingByTicketCode).mockResolvedValue(booking(status));
       vi.mocked(repo.insertCheckIn).mockResolvedValue(checkIn);
 
       const err = await httpErrorOf(createCheckIn(input));
@@ -93,7 +94,7 @@ describe("createCheckIn", () => {
   );
 
   it("404 si le membre du staff n'existe pas (clé étrangère staff_id)", async () => {
-    vi.mocked(repo.lockBookingStatus).mockResolvedValue("confirmed");
+    vi.mocked(repo.lockBookingByTicketCode).mockResolvedValue(booking("confirmed"));
     vi.mocked(repo.insertCheckIn).mockRejectedValue(dbError("23503", "check_ins_staff_id_fkey"));
 
     const err = await httpErrorOf(createCheckIn(input));
@@ -104,7 +105,7 @@ describe("createCheckIn", () => {
 
   it("laisse passer une erreur inattendue (500 via le gestionnaire d'erreurs)", async () => {
     const unexpected = dbError("23503", "autre_contrainte");
-    vi.mocked(repo.lockBookingStatus).mockResolvedValue("confirmed");
+    vi.mocked(repo.lockBookingByTicketCode).mockResolvedValue(booking("confirmed"));
     vi.mocked(repo.insertCheckIn).mockRejectedValue(unexpected);
 
     await expect(createCheckIn(input)).rejects.toBe(unexpected);

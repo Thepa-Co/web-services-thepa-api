@@ -107,13 +107,14 @@ doit pas être exposée en production sans contrôle d'accès supplémentaire.
 ## Films
 
 `GET /api/v1/movies`, `GET /api/v1/movies/:id`, `POST /api/v1/movies`,
-`PATCH /api/v1/movies/:id` et `DELETE /api/v1/movies/:id`.Les identifiants sont des chaînes générées par l'API. La création attend un JSON avec
+`PATCH /api/v1/movies/:id` et `DELETE /api/v1/movies/:id`.
+Les identifiants sont des chaînes générées par l'API. La création attend un JSON avec
 `title`, `duration` (entier positif en minutes), `genre`, `releaseDate` (date `YYYY-MM-DD`) et `synopsis`.
 Le PATCH accepte ces mêmes champs facultatifs. La création répond 201, la suppression 204
 et un film inexistant 404.
 
-Les paramètres de liste `city`, `genre`, `date`, `sort`, `page` et `limit` présents dans
-Postman ne sont pas encore pris en charge : toute requête avec paramètres est rejetée en 400.
+Les paramètres de liste (`city`, `genre`, `date`, `sort`, `page`, `limit`) ne sont pas encore
+pris en charge : toute requête avec paramètres est rejetée en 400.
 
 ## Tests
 

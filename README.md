@@ -116,6 +116,23 @@ et un film inexistant 404.
 Les paramètres de liste (`city`, `genre`, `date`, `sort`, `page`, `limit`) ne sont pas encore
 pris en charge : toute requête avec paramètres est rejetée en 400.
 
+## Tests
+
+Prérequis : **Docker Desktop lancé**. Les tests créent une base PostgreSQL temporaire avec Testcontainers ; aucune base locale ni `.env` n'est nécessaire.
+
+```bash
+npm test               # lance tous les tests une fois (vitest run)
+npm run test:watch     # relance les tests à chaque modification
+npm run test:coverage  # tests + rapport de couverture (dossier coverage/)
+```
+
+Au lancement :
+1. un conteneur `postgres:17` est démarré avec une base `thepa_test` ;
+2. toutes les migrations de `db/migrations/` y sont appliquées ;
+3. les tables sont vidées avant chaque test (`resetDb()`), puis le conteneur est supprimé à la fin.
+
+Les tests utilisent Vitest et Supertest ; ils sont dans `tests/` (`tests/unit/` pour les tests unitaires).
+
 ## Documentation de l'API (OpenAPI)
 
 Le contrat OpenAPI est **généré à partir des schémas Zod** avec `@asteasolutions/zod-to-openapi`.

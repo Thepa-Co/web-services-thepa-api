@@ -1,3 +1,4 @@
+import "./openapi/registry.js";
 import express from "express";
 import { errorHandler, notFound } from "./middlewares/error-handler.js";
 import { cinemasRouter } from "./cinemas/cinemas.route.js";
@@ -8,6 +9,9 @@ import { cinemaRoomsRouter, roomsRouter } from "./rooms/rooms.route.js";
 import { screeningsRouter } from "./screenings/screenings.route.js";
 import { bookingsRouter, screeningBookingsRouter, userBookingsRouter } from "./bookings/bookings.route.js";
 import { checkInsRouter } from "./check-ins/check-ins.route.js";
+import swaggerUi from "swagger-ui-express";
+import { generateOpenApiDocument } from "./openapi/document.js";
+
 
 export const app = express();
 
@@ -24,6 +28,14 @@ app.use("/api/v1/screenings/:screeningId/bookings", screeningBookingsRouter);
 app.use("/api/v1/screenings", screeningsRouter);
 app.use("/api/v1/bookings", bookingsRouter);
 app.use("/api/v1/check-ins", checkInsRouter);
+
+
+// Documentation OpenAPI générée depuis les schémas Zod
+const openApiDocument = generateOpenApiDocument();
+app.get("/docs/openapi.json", (_req, res) => {
+  res.json(openApiDocument);
+});
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 app.use(notFound);
 app.use(errorHandler);

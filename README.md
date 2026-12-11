@@ -34,6 +34,33 @@ La base Neon est partagée : on ne modifie jamais une migration déjà appliqué
 
 Requêtes SQL : toujours paramétrées (`$1`, `$2`…), jamais de valeur insérée dans la chaîne.
 
+## Contrat d'erreur (RFC 7807)
+
+Toute erreur passe par `errorHandler` et répond en `application/problem+json` :
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Données invalides",
+  "instance": "/api/v1/users",
+  "errors": [{ "path": "email", "message": "Invalid email address" }]
+}
+```
+
+- `errors` n'apparaît que sur un 400 de validation (Zod), un élément par champ refusé. `path` est le chemin du champ (`seats.0.seatId` pour un champ imbriqué). Un champ non autorisé donne `"message": "Champ inconnu"`.
+- `detail` est absent sur un 500 : ni message interne, ni stack trace (l'erreur est seulement loguée côté serveur).
+
+| Statut | Quand |
+| --- | --- |
+| 400 | Corps ou paramètre invalide, JSON mal formé, valeur refusée par Postgres |
+| 404 | Ressource ou route inconnue |
+| 409 | Conflit métier (doublon, ressource encore référencée…) |
+| 500 | Erreur non prévue |
+
+Dans un service, une erreur métier se lève avec `throw new HttpError(status, title, detail)` ; ne jamais répondre directement avec `res.status(4xx).json(...)`.
+
 ## Utilisateurs
 
 Les routes utilisateurs sont disponibles sous `/api/v1/users` et `/v1/users`.

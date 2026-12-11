@@ -94,7 +94,7 @@ Dans un service, une erreur métier se lève avec `throw new HttpError(status, t
 
 ## Utilisateurs
 
-Les routes utilisateurs sont disponibles sous `/api/v1/users` et `/v1/users`.
+Les routes utilisateurs sont disponibles sous `/api/v1/users`.
 
 L'authentification est disponible sous `/api/v1/auth` : `POST /register` accepte
 `email`, `password` (8 caractères minimum), `firstName` et `lastName` ; `POST /login`
@@ -107,9 +107,7 @@ doit pas être exposée en production sans contrôle d'accès supplémentaire.
 ## Films
 
 `GET /api/v1/movies`, `GET /api/v1/movies/:id`, `POST /api/v1/movies`,
-`PATCH /api/v1/movies/:id` et `DELETE /api/v1/movies/:id`.
-Les routes `/v1/movies` restent disponibles pour compatibilité.
-Les identifiants sont des chaînes générées par l'API. La création attend un JSON avec
+`PATCH /api/v1/movies/:id` et `DELETE /api/v1/movies/:id`.Les identifiants sont des chaînes générées par l'API. La création attend un JSON avec
 `title`, `duration` (entier positif en minutes), `genre`, `releaseDate` (date `YYYY-MM-DD`) et `synopsis`.
 Le PATCH accepte ces mêmes champs facultatifs. La création répond 201, la suppression 204
 et un film inexistant 404.

@@ -20,9 +20,9 @@ app.use(express.json());
 
 app.use("/health", healthRouter);
 app.use("/api/v1/auth", authRouter);
-app.use(["/api/v1/movies", "/v1/movies"], moviesRouter);
-app.use("/api/v1/users/:userId/bookings", userBookingsRouter);       
-app.use(["/api/v1/users", "/v1/users"], usersRouter);
+app.use("/api/v1/movies", moviesRouter);
+app.use("/api/v1/users/:userId/bookings", userBookingsRouter);
+app.use("/api/v1/users", usersRouter);
 app.use("/api/v1/cinemas/:cinemaId/rooms", cinemaRoomsRouter);
 app.use("/api/v1/cinemas", cinemasRouter);
 app.use("/api/v1/rooms", roomsRouter);

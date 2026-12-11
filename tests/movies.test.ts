@@ -157,26 +157,12 @@ describe("CRUD /api/v1/movies", () => {
   });
 });
 
-describe("Compatibilité /v1/movies", () => {
-  it("partage les films et les opérations CRUD avec /api/v1/movies", async () => {
-    const created = await request(app).post("/v1/movies").send(movie);
-    expect(created.status).toBe(201);
-    expect(created.headers.location).toBe(`/v1/movies/${created.body.id}`);
-    const id = created.body.id;
+describe("URI unique /api/v1/movies", () => {
+  it("ne répond plus sur l'ancien préfixe /v1/movies", async () => {
+    const res = await request(app).post("/v1/movies").send(movie);
 
-    const list = await request(app).get("/v1/movies");
-    expect(list.status).toBe(200);
-    expect(list.body).toEqual([created.body]);
-    expect((await request(app).get(`/api/v1/movies/${id}`)).body).toEqual(created.body);
-
-    const patch = await request(app).patch(`/v1/movies/${id}`).send({ title: "Film modifié" });
-    expect(patch.status).toBe(200);
-    expect(patch.body).toEqual({ ...created.body, title: "Film modifié" });
-    const detail = await request(app).get(`/api/v1/movies/${id}`);
-    expect(detail.status).toBe(200);
-    expect(detail.body).toEqual(patch.body);
-
-    expect((await request(app).delete(`/v1/movies/${id}`)).status).toBe(204);
-    expect((await request(app).get(`/api/v1/movies/${id}`)).status).toBe(404);
+    expect(res.status).toBe(404);
+    expect(res.headers["content-type"]).toContain("application/problem+json");
+    expect((await request(app).get("/api/v1/movies")).body).toEqual([]);
   });
 });

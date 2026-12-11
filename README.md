@@ -38,6 +38,14 @@ Requêtes SQL : toujours paramétrées (`$1`, `$2`…), jamais de valeur insér�
 
 Les routes utilisateurs sont disponibles sous `/api/v1/users` et `/v1/users`.
 
+L'authentification est disponible sous `/api/v1/auth` : `POST /register` accepte
+`email`, `password` (8 caractères minimum), `firstName` et `lastName` ; `POST /login`
+accepte `email` et `password` et renvoie un jeton de session valable sept jours.
+`GET /session` et `POST /logout` utilisent ce jeton dans l'en-tête
+`Authorization: Bearer <jeton>`. Appliquer les migrations avant utilisation.
+Ces nouvelles sessions ne protègent pas les routes CRUD existantes : l'API ne
+doit pas être exposée en production sans contrôle d'accès supplémentaire.
+
 ## Films
 
 `GET /api/v1/movies`, `GET /api/v1/movies/:id`, `POST /api/v1/movies`,

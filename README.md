@@ -26,6 +26,37 @@ docker compose run --rm api npm run db:migrate:prod  # avec Docker
 
 La base Neon est partagée : on ne modifie jamais une migration déjà appliquée, on en ajoute une nouvelle.
 
+## Tests
+
+Les tests (Vitest + Supertest) tournent sur une base PostgreSQL jetable lancée par
+[Testcontainers](https://testcontainers.com/) : ils ne touchent jamais à la base Neon.
+
+### Prérequis
+
+- **Node 24** ou plus (voir `.nvmrc`). Avec une version plus ancienne, `npm ci` refuse l'installation (`engine-strict` dans `.npmrc`).
+- **Docker démarré** (Docker Desktop sous Windows et macOS). Testcontainers télécharge l'image `postgres:17` au premier lancement, ce qui prend un peu plus de temps.
+- Pas besoin de fichier `.env` : l'URL de la base de test est fournie par le conteneur.
+
+### Commandes
+
+```bash
+npm ci                  # installe les dépendances exactes du package-lock.json
+npm test                # lance toute la suite une fois
+npm run test:watch      # relance les tests à chaque modification
+npm run test:coverage   # suite complète + rapport de couverture (dossier coverage/)
+```
+
+`npm test` démarre un conteneur Postgres, applique les migrations de `db/migrations`, puis vide les tables
+avant chaque test (`resetDb()` dans `tests/helpers/db.ts`). Le conteneur est arrêté à la fin, même en cas d'échec.
+
+- `tests/*.test.ts` : tests d'intégration des routes HTTP, sur la vraie base
+- `tests/unit/` : tests unitaires (schémas Zod, services avec repository simulé)
+
+### Problèmes connus
+
+- `Error: Could not find a working container runtime strategy` : Docker n'est pas lancé. Démarrer Docker Desktop, attendre qu'il soit prêt (`docker info` répond), puis relancer `npm test`.
+- `npm warn install-scripts … esbuild, protobufjs, ssh2` pendant `npm ci` : simple avertissement de npm 11, les tests passent sans approuver ces scripts.
+
 ## Organisation du code
 
 - `src/<ressource>/` : `*.route.ts` (HTTP), `*.service.ts` (règles métier), `*.repository.ts` (SQL), `*.schema.ts` (validation Zod)

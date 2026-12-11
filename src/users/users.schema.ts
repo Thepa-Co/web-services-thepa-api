@@ -3,7 +3,8 @@ import { z } from "zod";
 const roleSchema = z.enum(["user", "staff", "admin"]);
 
 const userFields = {
-  email: z.email(),
+  // Normalisé avant la validation : z.email() vérifie le format avant un trim() chaîné après lui
+  email: z.string().trim().toLowerCase().pipe(z.email()),
   password: z.string().min(8),
   firstName: z.string().trim().min(1),
   lastName: z.string().trim().min(1),

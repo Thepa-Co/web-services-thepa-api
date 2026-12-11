@@ -26,6 +26,37 @@ docker compose run --rm api npm run db:migrate:prod  # avec Docker
 
 La base Neon est partagée : on ne modifie jamais une migration déjà appliquée, on en ajoute une nouvelle.
 
+## Tests
+
+Les tests (Vitest + Supertest) tournent sur une base PostgreSQL jetable lancée par
+[Testcontainers](https://testcontainers.com/) : ils ne touchent jamais à la base Neon.
+
+### Prérequis
+
+- **Node 24** ou plus (voir `.nvmrc`). Avec une version plus ancienne, `npm ci` refuse l'installation (`engine-strict` dans `.npmrc`).
+- **Docker démarré** (Docker Desktop sous Windows et macOS). Testcontainers télécharge l'image `postgres:17` au premier lancement, ce qui prend un peu plus de temps.
+- Pas besoin de fichier `.env` : l'URL de la base de test est fournie par le conteneur.
+
+### Commandes
+
+```bash
+npm ci                  # installe les dépendances exactes du package-lock.json
+npm test                # lance toute la suite une fois
+npm run test:watch      # relance les tests à chaque modification
+npm run test:coverage   # suite complète + rapport de couverture (dossier coverage/)
+```
+
+`npm test` démarre un conteneur Postgres, applique les migrations de `db/migrations`, puis vide les tables
+avant chaque test (`resetDb()` dans `tests/helpers/db.ts`). Le conteneur est arrêté à la fin, même en cas d'échec.
+
+- `tests/*.test.ts` : tests d'intégration des routes HTTP, sur la vraie base
+- `tests/unit/` : tests unitaires (schémas Zod, services avec repository simulé)
+
+### Problèmes connus
+
+- `Error: Could not find a working container runtime strategy` : Docker n'est pas lancé. Démarrer Docker Desktop, attendre qu'il soit prêt (`docker info` répond), puis relancer `npm test`.
+- `npm warn install-scripts … esbuild, protobufjs, ssh2` pendant `npm ci` : simple avertissement de npm 11, les tests passent sans approuver ces scripts.
+
 ## Organisation du code
 
 - `src/<ressource>/` : `*.route.ts` (HTTP), `*.service.ts` (règles métier), `*.repository.ts` (SQL), `*.schema.ts` (validation Zod)
@@ -34,9 +65,44 @@ La base Neon est partagée : on ne modifie jamais une migration déjà appliqué
 
 Requêtes SQL : toujours paramétrées (`$1`, `$2`…), jamais de valeur insérée dans la chaîne.
 
+## Contrat d'erreur (RFC 7807)
+
+Toute erreur passe par `errorHandler` et répond en `application/problem+json` :
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Données invalides",
+  "instance": "/api/v1/users",
+  "errors": [{ "path": "email", "message": "Invalid email address" }]
+}
+```
+
+- `errors` n'apparaît que sur un 400 de validation (Zod), un élément par champ refusé. `path` est le chemin du champ (`seats.0.seatId` pour un champ imbriqué). Un champ non autorisé donne `"message": "Champ inconnu"`.
+- `detail` est absent sur un 500 : ni message interne, ni stack trace (l'erreur est seulement loguée côté serveur).
+
+| Statut | Quand |
+| --- | --- |
+| 400 | Corps ou paramètre invalide, JSON mal formé, valeur refusée par Postgres |
+| 404 | Ressource ou route inconnue |
+| 409 | Conflit métier (doublon, ressource encore référencée…) |
+| 500 | Erreur non prévue |
+
+Dans un service, une erreur métier se lève avec `throw new HttpError(status, title, detail)` ; ne jamais répondre directement avec `res.status(4xx).json(...)`.
+
 ## Utilisateurs
 
 Les routes utilisateurs sont disponibles sous `/api/v1/users` et `/v1/users`.
+
+L'authentification est disponible sous `/api/v1/auth` : `POST /register` accepte
+`email`, `password` (8 caractères minimum), `firstName` et `lastName` ; `POST /login`
+accepte `email` et `password` et renvoie un jeton de session valable sept jours.
+`GET /session` et `POST /logout` utilisent ce jeton dans l'en-tête
+`Authorization: Bearer <jeton>`. Appliquer les migrations avant utilisation.
+Ces nouvelles sessions ne protègent pas les routes CRUD existantes : l'API ne
+doit pas être exposée en production sans contrôle d'accès supplémentaire.
 
 ## Films
 
